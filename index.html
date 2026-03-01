@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>MixGalaxy — O Bot de Música da Galáxia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #05050f;
+      --surface:   #0a0a1a;
+      --card:      #0e0e20;
+      --card2:     #12122a;
+      --border:    rgba(139,92,246,.15);
+      --border2:   rgba(255,255,255,.06);
+      --p:         #8b5cf6;
+      --p2:        #6d28d9;
+      --blue:      #3b82f6;
+      --pink:      #ec4899;
+      --green:     #10b981;
+      --text:      #e8e8f8;
+      --muted:     #7070a0;
+      --r:         16px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none}
+
+    /* ── CURSOR ── */
+    #cursor{position:fixed;width:10px;height:10px;background:var(--p);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .15s,height .15s,background .15s}
+    #cursor-ring{position:fixed;width:34px;height:34px;border:1.5px solid rgba(139,92,246,.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .1s ease;transition-delay:.04s}
+    a:hover~#cursor,button:hover~#cursor{width:20px;height:20px}
+
+    /* ── NOISE ── */
+    body::after{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+      opacity:.5}
+
+    /* ── GRID BG ── */
+    .grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(rgba(139,92,246,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.04) 1px,transparent 1px);
+      background-size:60px 60px}
+
+    /* ── ORBS ── */
+    .orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0}
+    .o1{width:800px;height:800px;top:-300px;left:-200px;background:radial-gradient(circle,rgba(139,92,246,.18) 0%,transparent 65%);filter:blur(60px)}
+    .o2{width:600px;height:600px;top:50%;right:-200px;background:radial-gradient(circle,rgba(59,130,246,.12) 0%,transparent 65%);filter:blur(60px)}
+    .o3{width:500px;height:500px;bottom:0;left:30%;background:radial-gradient(circle,rgba(236,72,153,.1) 0%,transparent 65%);filter:blur(80px)}
+
+    /* ── NAV ── */
+    nav{position:fixed;top:0;width:100%;z-index:200;padding:1rem 5%;
+      display:flex;align-items:center;justify-content:space-between;
+      background:rgba(5,5,15,.7);backdrop-filter:blur(20px) saturate(180%);
+      border-bottom:1px solid var(--border2)}
+    .logo{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:2px;
+      background:linear-gradient(135deg,var(--p),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .logo em{-webkit-text-fill-color:var(--pink);font-style:normal}
+    .nav-links{display:flex;align-items:center;gap:2rem;list-style:none}
+    .nav-links a{color:var(--muted);text-decoration:none;font-size:.875rem;font-weight:500;transition:color .2s}
+    .nav-links a:hover{color:var(--text)}
+    .nav-pill{background:linear-gradient(135deg,var(--p),var(--blue));color:#fff!important;
+      padding:.45rem 1.2rem;border-radius:999px;font-weight:600;font-size:.85rem!important;
+      transition:opacity .2s,transform .2s!important;box-shadow:0 0 20px rgba(139,92,246,.4)}
+    .nav-pill:hover{opacity:.9;transform:translateY(-1px)}
+
+    /* ── WRAPPERS ── */
+    .wrap{position:relative;z-index:2}
+    section{padding:6rem 5%}
+
+    /* ══════════════════ HERO ══════════════════ */
+    #hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;text-align:center;padding:7rem 5% 4rem;gap:0}
+
+    .hero-tag{display:inline-flex;align-items:center;gap:.5rem;
+      background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.25);
+      border-radius:999px;padding:.3rem 1rem;font-size:.78rem;color:var(--p);
+      letter-spacing:.5px;margin-bottom:2.5rem;
+      animation:up .6s ease both}
+    .hero-tag::before{content:'★';font-size:.7rem}
+
+    .hero-title{font-family:'Bebas Neue',sans-serif;
+      font-size:clamp(4rem,12vw,10rem);line-height:.95;
+      letter-spacing:2px;margin-bottom:1rem;
+      animation:up .7s .08s ease both}
+    .hero-title span{
+      background:linear-gradient(135deg,#c084fc 0%,var(--blue) 50%,var(--pink) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      display:block}
+
+    .hero-sub{color:var(--muted);font-size:1.05rem;max-width:500px;line-height:1.75;
+      margin-bottom:3rem;animation:up .7s .16s ease both}
+
+    .hero-btns{display:flex;gap:.875rem;flex-wrap:wrap;justify-content:center;
+      animation:up .7s .24s ease both;margin-bottom:5rem}
+    .btn-grad{display:inline-flex;align-items:center;gap:.6rem;
+      background:linear-gradient(135deg,var(--p),var(--blue));
+      color:#fff;padding:.875rem 2rem;border-radius:999px;
+      font-weight:700;font-size:.95rem;text-decoration:none;
+      box-shadow:0 0 40px rgba(139,92,246,.5);
+      transition:transform .2s,box-shadow .2s}
+    .btn-grad:hover{transform:translateY(-3px);box-shadow:0 0 60px rgba(139,92,246,.7)}
+    .btn-ghost{display:inline-flex;align-items:center;gap:.6rem;
+      border:1px solid var(--border);color:var(--text);
+      padding:.875rem 2rem;border-radius:999px;
+      font-weight:500;font-size:.95rem;text-decoration:none;
+      background:rgba(255,255,255,.03);
+      transition:background .2s,transform .2s,border-color .2s}
+    .btn-ghost:hover{background:rgba(255,255,255,.07);transform:translateY(-3px);border-color:rgba(139,92,246,.4)}
+
+    /* ── STATS BAR ── */
+    .stats-bar{display:flex;gap:3rem;flex-wrap:wrap;justify-content:center;
+      animation:up .7s .32s ease both}
+    .stat{text-align:center}
+    .stat-num{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;
+      background:linear-gradient(135deg,var(--p),var(--blue));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+    .stat-label{font-size:.78rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:.2rem}
+    .stat-div{width:1px;background:var(--border2);align-self:stretch}
+
+    /* ── VISUALIZER ── */
+    .vis-wrap{width:100%;display:flex;justify-content:center;margin:4rem 0 0;
+      animation:up .7s .4s ease both}
+    .vis{display:flex;align-items:flex-end;gap:3px;height:70px}
+    .vbar{width:3px;border-radius:99px;
+      background:linear-gradient(to top,var(--blue),var(--p),var(--pink));
+      animation:vbounce 1.4s ease-in-out infinite}
+    @keyframes vbounce{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.2)}}
+
+    /* ══════════════════ PLATFORMS ══════════════════ */
+    #platforms{padding:3rem 5%;border-top:1px solid var(--border2);border-bottom:1px solid var(--border2)}
+    .platforms-label{text-align:center;color:var(--muted);font-size:.78rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:1.5rem}
+    .platforms-row{display:flex;align-items:center;justify-content:center;gap:3rem;flex-wrap:wrap}
+    .plat{display:flex;align-items:center;gap:.6rem;color:var(--muted);font-weight:600;font-size:.9rem;
+      transition:color .2s;text-decoration:none}
+    .plat:hover{color:var(--text)}
+    .plat-icon{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:1rem}
+    .pi-spot{background:#1db954}.pi-yt{background:#ff0000}
+    .pi-sc{background:#ff5500}.pi-dc{background:#5865f2}
+    .pi-band{background:#1da0c3}.pi-radio{background:#f59e0b}
+
+    /* ══════════════════ FEATURES ══════════════════ */
+    #features{background:var(--surface)}
+    .sec-eyebrow{font-size:.72rem;letter-spacing:3px;text-transform:uppercase;color:var(--p);margin-bottom:.75rem;font-weight:600}
+    .sec-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,6vw,5rem);letter-spacing:1px;line-height:1;margin-bottom:1rem}
+    .sec-sub{color:var(--muted);max-width:480px;line-height:1.75;margin-bottom:3.5rem;font-size:.95rem}
+
+    .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem}
+    .feat-card{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);
+      padding:2rem;position:relative;overflow:hidden;
+      transition:border-color .3s,transform .3s}
+    .feat-card::before{content:'';position:absolute;inset:0;
+      background:linear-gradient(135deg,rgba(139,92,246,.08),transparent);opacity:0;transition:opacity .3s}
+    .feat-card:hover{border-color:rgba(139,92,246,.35);transform:translateY(-4px)}
+    .feat-card:hover::before{opacity:1}
+    .feat-card.big{grid-column:span 2}
+    .ficon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+      font-size:1.5rem;margin-bottom:1.5rem;
+      background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.2)}
+    .feat-card h3{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.5px;margin-bottom:.6rem}
+    .feat-card p{color:var(--muted);font-size:.88rem;line-height:1.7}
+    .feat-tag{display:inline-block;background:rgba(16,185,129,.12);color:var(--green);
+      border:1px solid rgba(16,185,129,.2);border-radius:999px;
+      font-size:.7rem;padding:.2rem .7rem;margin-top:.75rem;font-weight:600;letter-spacing:.5px}
+    .feat-tag.blue{background:rgba(59,130,246,.12);color:var(--blue);border-color:rgba(59,130,246,.2)}
+
+    /* ══════════════════ DEMO / PLAYER ══════════════════ */
+    #demo{position:relative}
+    .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
+
+    /* Floating player card */
+    .player-card{
+      background:var(--card2);border:1px solid var(--border);border-radius:20px;
+      padding:2rem;box-shadow:0 40px 100px rgba(0,0,0,.6);
+      position:relative;overflow:hidden}
+    .player-card::before{content:'';position:absolute;top:-60px;right:-60px;
+      width:200px;height:200px;
+      background:radial-gradient(circle,rgba(139,92,246,.2),transparent 70%);pointer-events:none}
+
+    .player-thumb{width:100%;aspect-ratio:16/9;border-radius:12px;
+      background:linear-gradient(135deg,#1a0a2e,#0a1a3e);
+      display:flex;align-items:center;justify-content:center;
+      font-size:3rem;margin-bottom:1.5rem;position:relative;overflow:hidden}
+    .player-thumb::after{content:'';position:absolute;inset:0;
+      background:linear-gradient(transparent 40%,rgba(14,14,32,.9))}
+
+    .player-info{margin-bottom:1.25rem}
+    .player-title{font-weight:700;font-size:1.1rem;margin-bottom:.2rem}
+    .player-artist{color:var(--muted);font-size:.85rem}
+
+    .progress-wrap{margin-bottom:1rem}
+    .progress-track{height:4px;background:rgba(255,255,255,.1);border-radius:99px;margin-bottom:.4rem;overflow:hidden}
+    .progress-fill{height:100%;border-radius:99px;
+      background:linear-gradient(90deg,var(--p),var(--blue));
+      width:38%;animation:progbar 8s linear infinite}
+    @keyframes progbar{0%{width:0%}100%{width:100%}}
+    .progress-times{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);
+      font-family:'JetBrains Mono',monospace}
+
+    .player-controls{display:flex;align-items:center;justify-content:center;gap:1.5rem;margin-bottom:1.5rem}
+    .ctrl-btn{background:none;border:none;color:var(--muted);cursor:none;font-size:1.2rem;
+      transition:color .2s,transform .2s;padding:.3rem}
+    .ctrl-btn:hover{color:var(--text);transform:scale(1.1)}
+    .ctrl-play{width:52px;height:52px;border-radius:50%;
+      background:linear-gradient(135deg,var(--p),var(--blue));
+      display:grid;place-items:center;color:#fff;font-size:1.3rem;
+      box-shadow:0 0 30px rgba(139,92,246,.5);transition:transform .2s,box-shadow .2s}
+    .ctrl-play:hover{transform:scale(1.08);box-shadow:0 0 45px rgba(139,92,246,.7)}
+
+    .player-queue{border-top:1px solid var(--border2);padding-top:1rem}
+    .queue-title{font-size:.72rem;letter-spacing:2px;text-transform:uppercase;
+      color:var(--muted);margin-bottom:.75rem}
+    .queue-item{display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;
+      border-radius:8px;transition:background .2s;cursor:none}
+    .queue-item:hover{background:rgba(255,255,255,.04)}
+    .qi-num{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--muted);width:16px}
+    .qi-title{font-size:.85rem;flex:1}
+    .qi-dur{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--muted)}
+    .qi-active .qi-title{color:var(--p);font-weight:600}
+    .qi-active .qi-num{color:var(--p)}
+
+    /* ══════════════════ COMMANDS ══════════════════ */
+    #commands{background:var(--surface)}
+    .cmd-filter{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2rem}
+    .filter-btn{background:var(--card);border:1px solid var(--border2);color:var(--muted);
+      padding:.4rem 1rem;border-radius:999px;font-size:.8rem;cursor:none;transition:all .2s;font-family:'Space Grotesk',sans-serif}
+    .filter-btn:hover,.filter-btn.active{background:rgba(139,92,246,.15);border-color:var(--p);color:var(--p)}
+
+    .cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+    .cmd-section{display:none}
+    .cmd-section.visible{display:contents}
+    .cmd-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;
+      padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;
+      transition:border-color .2s,transform .2s}
+    .cmd-card:hover{border-color:rgba(139,92,246,.3);transform:translateX(4px)}
+    .cmd-name{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600;
+      background:rgba(139,92,246,.12);color:var(--p);
+      padding:.2rem .6rem;border-radius:6px;white-space:nowrap;min-width:90px;text-align:center}
+    .cmd-name.slash{background:rgba(59,130,246,.12);color:var(--blue)}
+    .cmd-desc{font-size:.83rem;color:var(--muted);line-height:1.4}
+
+    /* ══════════════════ TUTORIAL ══════════════════ */
+    #tutorial{}
+    .tut-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:start}
+    .steps{display:flex;flex-direction:column;gap:0}
+    .step{display:flex;gap:1.5rem;position:relative;padding-bottom:2.5rem}
+    .step:last-child{padding-bottom:0}
+    .step:not(:last-child) .step-line::after{content:'';position:absolute;left:21px;top:44px;
+      bottom:0;width:1px;background:linear-gradient(to bottom,var(--p),transparent);z-index:0}
+    .step-line{position:relative;flex-shrink:0}
+    .step-num{width:44px;height:44px;border-radius:50%;
+      background:linear-gradient(135deg,var(--p),var(--blue));
+      display:grid;place-items:center;
+      font-family:'Bebas Neue',sans-serif;font-size:1.2rem;position:relative;z-index:1}
+    .step-body h3{font-weight:700;font-size:1rem;margin-bottom:.4rem}
+    .step-body p{color:var(--muted);font-size:.875rem;line-height:1.7}
+    .step-body code{background:rgba(139,92,246,.12);color:var(--p);
+      padding:.1rem .5rem;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:.8rem}
+
+    /* Terminal */
+    .terminal{background:#0d0d1a;border:1px solid var(--border);border-radius:14px;overflow:hidden;
+      box-shadow:0 30px 80px rgba(0,0,0,.5)}
+    .term-bar{background:#111126;padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}
+    .tdot{width:11px;height:11px;border-radius:50%}
+    .term-title{font-size:.78rem;color:var(--muted);margin-left:.5rem}
+    .term-body{padding:1.25rem 1.5rem;font-family:'JetBrains Mono',monospace;font-size:.83rem;line-height:2}
+    .tc{color:var(--p)}.td{color:var(--blue)}.tg{color:var(--green)}.tw{color:var(--text)}.tm{color:var(--muted)}
+
+    /* ══════════════════ CTA ══════════════════ */
+    #cta{background:var(--surface);text-align:center;overflow:hidden;position:relative}
+    .cta-glow-bg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      width:600px;height:600px;pointer-events:none;
+      background:radial-gradient(circle,rgba(139,92,246,.15),transparent 65%)}
+    .cta-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,8vw,7rem);
+      letter-spacing:2px;line-height:.95;margin-bottom:1.5rem;position:relative;z-index:1}
+    .cta-title span{background:linear-gradient(135deg,var(--p),var(--blue),var(--pink));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    #cta p{color:var(--muted);font-size:1rem;margin-bottom:3rem;position:relative;z-index:1}
+    .cta-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;position:relative;z-index:1}
+
+    /* ── FOOTER ── */
+    footer{border-top:1px solid var(--border2);padding:2.5rem 5%;
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;
+      position:relative;z-index:2}
+    .foot-logo{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;color:var(--p)}
+    .foot-links{display:flex;gap:1.5rem}
+    .foot-links a{color:var(--muted);font-size:.82rem;text-decoration:none;transition:color .2s}
+    .foot-links a:hover{color:var(--text)}
+    footer p{color:var(--muted);font-size:.8rem}
+
+    /* ── ANIMATIONS ── */
+    @keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+    .reveal{opacity:0;transform:translateY(32px);transition:opacity .65s ease,transform .65s ease}
+    .reveal.v{opacity:1;transform:none}
+    .reveal-l{opacity:0;transform:translateX(-28px);transition:opacity .6s ease,transform .6s ease}
+    .reveal-l.v{opacity:1;transform:none}
+    .reveal-r{opacity:0;transform:translateX(28px);transition:opacity .6s ease,transform .6s ease}
+    .reveal-r.v{opacity:1;transform:none}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:900px){
+      .feat-grid{grid-template-columns:1fr 1fr}
+      .feat-card.big{grid-column:span 1}
+      .demo-grid,.tut-grid{grid-template-columns:1fr}
+      .player-card{order:-1}
+    }
+    @media(max-width:600px){
+      .feat-grid{grid-template-columns:1fr}
+      nav .nav-links li:not(:last-child){display:none}
+      .stats-bar{gap:1.5rem}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- BG layers -->
+<div class="grid-bg"></div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="orb o3"></div>
+
+<!-- NAV -->
+<nav class="wrap">
+  <div class="logo">Mix<em>Galaxy</em></div>
+  <ul class="nav-links">
+    <li><a href="#features">Recursos</a></li>
+    <li><a href="#demo">Player</a></li>
+    <li><a href="#commands">Comandos</a></li>
+    <li><a href="#tutorial">Tutorial</a></li>
+    <li><a href="https://discord.com/oauth2/authorize?client_id=1431454860443910206&permissions=3213312&integration_type=0&scope=bot" target="_blank" rel="noopener" class="nav-pill">+ Adicionar</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero" class="wrap">
+  <div class="hero-tag">Bot de Música Premium para Discord</div>
+  <h1 class="hero-title">
+    A Galáxia<br>
+    <span>Do Som</span>
+  </h1>
+  <p class="hero-sub">Spotify, YouTube, rádio e efeitos ao vivo. Tudo que um bot de música precisa ter — com barra de progresso, votação de skip e muito mais.</p>
+  <div class="hero-btns">
+    <a href="https://discord.com/oauth2/authorize?client_id=1431454860443910206&permissions=3213312&integration_type=0&scope=bot" target="_blank" rel="noopener" class="btn-grad">🚀 Adicionar ao Servidor</a>
+    <a href="#commands" class="btn-ghost">📋 Ver Comandos</a>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num">500K+</div><div class="stat-label">Músicas tocadas</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">30+</div><div class="stat-label">Comandos</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">6</div><div class="stat-label">Plataformas</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">99%</div><div class="stat-label">Uptime</div></div>
+  </div>
+  <div class="vis-wrap">
+    <div class="vis" id="vis"></div>
+  </div>
+</section>
+
+<!-- PLATFORMS -->
+<div id="platforms" class="wrap">
+  <p class="platforms-label">Plataformas suportadas</p>
+  <div class="platforms-row">
+    <a class="plat" href="#"><div class="plat-icon pi-spot">🎵</div>Spotify</a>
+    <a class="plat" href="#"><div class="plat-icon pi-yt">▶️</div>YouTube</a>
+    <a class="plat" href="#"><div class="plat-icon pi-sc">☁️</div>SoundCloud</a>
+    <a class="plat" href="#"><div class="plat-icon pi-radio">📻</div>Rádio Online</a>
+    <a class="plat" href="#"><div class="plat-icon pi-band">🎸</div>Bandcamp</a>
+    <a class="plat" href="#"><div class="plat-icon pi-dc">🔗</div>Links Diretos</a>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features" class="wrap">
+  <p class="sec-eyebrow reveal">Recursos</p>
+  <h2 class="sec-title reveal">Tudo que você<br>sempre quis</h2>
+  <p class="sec-sub reveal">Recursos premium que você esperava encontrar apenas em bots pagos — disponíveis gratuitamente.</p>
+  <div class="feat-grid">
+    <div class="feat-card big reveal">
+      <div class="ficon">🎧</div>
+      <h3>Spotify Completo</h3>
+      <p>Cole links de músicas individuais, playlists inteiras, álbuns e os top tracks de um artista. O MixGalaxy carrega tudo automaticamente e começa a tocar na sequência.</p>
+      <span class="feat-tag">Até 500 músicas por playlist</span>
+    </div>
+    <div class="feat-card reveal">
+      <div class="ficon">🗳️</div>
+      <h3>Votação de Skip</h3>
+      <p>Sistema de votação democrático: mais da metade do canal precisa votar para pular. Admins podem usar forceskip.</p>
+      <span class="feat-tag blue">Justo para todos</span>
+    </div>
+    <div class="feat-card reveal">
+      <div class="ficon">🎚️</div>
+      <h3>Equalizador & Efeitos</h3>
+      <p>Bass Boost, Nightcore e presets de EQ (flat, bass, treble, pop, rock) para customizar o som do jeito que você gosta.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="ficon">📊</div>
+      <h3>Barra de Progresso</h3>
+      <p>Veja exatamente onde a música está com barra de progresso em tempo real no comando <code>m!np</code>.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="ficon">🎮</div>
+      <h3>Adivinhe a Música</h3>
+      <p>Modo jogo! O bot toca uma música e o primeiro a adivinhar vence. Perfeito para atividades no servidor.</p>
+      <span class="feat-tag">Modo jogo exclusivo</span>
+    </div>
+    <div class="feat-card reveal">
+      <div class="ficon">🔍</div>
+      <h3>Busca Interativa</h3>
+      <p>Use <code>m!search</code> para ver 5 resultados e escolher qual tocar digitando o número.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="ficon">⏰</div>
+      <h3>Auto-Saída</h3>
+      <p>Sem música por 3 minutos? O bot sai automaticamente do canal de voz para não ocupar recursos.</p>
+    </div>
+    <div class="feat-card big reveal">
+      <div class="ficon">⚡</div>
+      <h3>Slash Commands Nativos</h3>
+      <p>Todos os comandos disponíveis como slash commands <code>/play</code>, <code>/skip</code> e mais 20+ com autocomplete do Discord para facilitar o uso.</p>
+      <span class="feat-tag blue">30+ comandos</span>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo" class="wrap">
+  <div class="demo-grid">
+    <div>
+      <p class="sec-eyebrow reveal-l">Player</p>
+      <h2 class="sec-title reveal-l">Experiência<br>imersiva</h2>
+      <p class="sec-sub reveal-l">Embeds ricos com thumbnail, barra de progresso, informações de EQ e muito mais. Tudo diretamente no Discord.</p>
+      <a href="https://discord.com/oauth2/authorize?client_id=1431454860443910206&permissions=3213312&integration_type=0&scope=bot" target="_blank" rel="noopener" class="btn-grad reveal-l" style="display:inline-flex">🚀 Começar agora</a>
+    </div>
+    <div class="player-card reveal-r">
+      <div class="player-thumb">🎵</div>
+      <div class="player-info">
+        <div class="player-title">Blinding Lights</div>
+        <div class="player-artist">The Weeknd • After Hours</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill"></div></div>
+        <div class="progress-times"><span>1:16</span><span>3:20</span></div>
+      </div>
+      <div class="player-controls">
+        <button class="ctrl-btn">⏮️</button>
+        <button class="ctrl-btn">🔀</button>
+        <button class="ctrl-play ctrl-btn">⏸️</button>
+        <button class="ctrl-btn">🔁</button>
+        <button class="ctrl-btn">⏭️</button>
+      </div>
+      <div class="player-queue">
+        <div class="queue-title">Na fila — 4 músicas</div>
+        <div class="queue-item qi-active"><span class="qi-num">▶</span><span class="qi-title">Blinding Lights</span><span class="qi-dur">3:20</span></div>
+        <div class="queue-item"><span class="qi-num">2</span><span class="qi-title">Save Your Tears</span><span class="qi-dur">3:35</span></div>
+        <div class="queue-item"><span class="qi-num">3</span><span class="qi-title">Starboy</span><span class="qi-dur">3:50</span></div>
+        <div class="queue-item"><span class="qi-num">4</span><span class="qi-title">Die For You</span><span class="qi-dur">4:20</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMANDS -->
+<section id="commands" class="wrap">
+  <p class="sec-eyebrow reveal">Comandos</p>
+  <h2 class="sec-title reveal">30+ Comandos</h2>
+  <p class="sec-sub reveal">Funcionam com <code style="background:rgba(139,92,246,.12);color:var(--p);padding:.1rem .5rem;border-radius:4px;font-family:'JetBrains Mono',monospace">m!</code> e com slash <code style="background:rgba(59,130,246,.12);color:var(--blue);padding:.1rem .5rem;border-radius:4px;font-family:'JetBrains Mono',monospace">/</code></p>
+
+  <div class="cmd-filter reveal">
+    <button class="filter-btn active" onclick="filterCmd('all',this)">Todos</button>
+    <button class="filter-btn" onclick="filterCmd('play',this)">🎵 Reprodução</button>
+    <button class="filter-btn" onclick="filterCmd('queue',this)">📋 Fila</button>
+    <button class="filter-btn" onclick="filterCmd('fx',this)">🎚️ Efeitos</button>
+    <button class="filter-btn" onclick="filterCmd('info',this)">📊 Info</button>
+    <button class="filter-btn" onclick="filterCmd('fun',this)">🎮 Jogos</button>
+  </div>
+
+  <div class="cmd-grid reveal" id="cmd-grid">
+    <!-- Reprodução -->
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/play</span><span class="cmd-desc">Toca música do YouTube ou Spotify</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/playnow</span><span class="cmd-desc">Interrompe e toca agora</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/playnext</span><span class="cmd-desc">Coloca como próxima na fila</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/search</span><span class="cmd-desc">Pesquisa 5 resultados para escolher</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/pause</span><span class="cmd-desc">Pausa a música atual</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/resume</span><span class="cmd-desc">Retoma a música pausada</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/stop</span><span class="cmd-desc">Para tudo e limpa a fila</span></div>
+    <div class="cmd-card" data-cat="play"><span class="cmd-name">/leave</span><span class="cmd-desc">Desconecta do canal de voz</span></div>
+    <!-- Fila -->
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/queue</span><span class="cmd-desc">Mostra a fila (paginada)</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/nowplaying</span><span class="cmd-desc">Música atual com progresso</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/skip</span><span class="cmd-desc">Votação de skip</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/forceskip</span><span class="cmd-desc">Skip forçado (admin)</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/skipto</span><span class="cmd-desc">Pula para posição da fila</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/shuffle</span><span class="cmd-desc">Embaralha a fila</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/remove</span><span class="cmd-desc">Remove música da fila</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/move</span><span class="cmd-desc">Move música de posição</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/clear</span><span class="cmd-desc">Limpa toda a fila</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/reverse</span><span class="cmd-desc">Inverte a ordem da fila</span></div>
+    <div class="cmd-card" data-cat="queue"><span class="cmd-name">/history</span><span class="cmd-desc">Últimas 50 músicas tocadas</span></div>
+    <!-- Efeitos -->
+    <div class="cmd-card" data-cat="fx"><span class="cmd-name">/volume</span><span class="cmd-desc">Ajusta o volume (1-100)</span></div>
+    <div class="cmd-card" data-cat="fx"><span class="cmd-name">/loop</span><span class="cmd-desc">Loop de música ou fila</span></div>
+    <div class="cmd-card" data-cat="fx"><span class="cmd-name">/bassboost</span><span class="cmd-desc">Ativa/desativa bass boost</span></div>
+    <div class="cmd-card" data-cat="fx"><span class="cmd-name">/nightcore</span><span class="cmd-desc">Modo nightcore</span></div>
+    <div class="cmd-card" data-cat="fx"><span class="cmd-name">/equalizer</span><span class="cmd-desc">Presets de EQ: flat, bass, pop, rock...</span></div>
+    <div class="cmd-card" data-cat="fx"><span class="cmd-name">/autoplay</span><span class="cmd-desc">Reprodução automática</span></div>
+    <!-- Info -->
+    <div class="cmd-card" data-cat="info"><span class="cmd-name">/ping</span><span class="cmd-desc">Latência do bot</span></div>
+    <div class="cmd-card" data-cat="info"><span class="cmd-name">/stats</span><span class="cmd-desc">Estatísticas do servidor</span></div>
+    <!-- Jogos -->
+    <div class="cmd-card" data-cat="fun"><span class="cmd-name">/guessthat</span><span class="cmd-desc">Jogo: adivinhe a música!</span></div>
+    <div class="cmd-card" data-cat="fun"><span class="cmd-name">/resposta</span><span class="cmd-desc">Responder no jogo</span></div>
+  </div>
+</section>
+
+<!-- TUTORIAL -->
+<section id="tutorial" class="wrap">
+  <div class="tut-grid">
+    <div>
+      <p class="sec-eyebrow reveal-l">Tutorial</p>
+      <h2 class="sec-title reveal-l">Pronto em<br>5 minutos</h2>
+      <div class="steps">
+        <div class="step reveal-l">
+          <div class="step-line"><div class="step-num">1</div></div>
+          <div class="step-body">
+            <h3>Adicione ao servidor</h3>
+            <p>Clique em <strong>Adicionar ao Servidor</strong>, escolha seu servidor e autorize as permissões necessárias.</p>
+          </div>
+        </div>
+        <div class="step reveal-l">
+          <div class="step-line"><div class="step-num">2</div></div>
+          <div class="step-body">
+            <h3>Crie credenciais do Spotify</h3>
+            <p>Acesse <code>developer.spotify.com/dashboard</code>, crie um App e copie o <strong>Client ID</strong> e <strong>Client Secret</strong>.</p>
+          </div>
+        </div>
+        <div class="step reveal-l">
+          <div class="step-line"><div class="step-num">3</div></div>
+          <div class="step-body">
+            <h3>Instale as dependências</h3>
+            <p>Execute no terminal: <code>pip install discord.py yt-dlp PyNaCl spotipy</code></p>
+          </div>
+        </div>
+        <div class="step reveal-l">
+          <div class="step-line"><div class="step-num">4</div></div>
+          <div class="step-body">
+            <h3>Configure e rode</h3>
+            <p>Coloque seu <code>DISCORD_TOKEN</code> e credenciais Spotify no arquivo e execute <code>python music_bot.py</code>.</p>
+          </div>
+        </div>
+        <div class="step reveal-l">
+          <div class="step-line"><div class="step-num">5</div></div>
+          <div class="step-body">
+            <h3>Toque sua primeira música! 🎉</h3>
+            <p>Entre em um canal de voz e use <code>m!play</code> ou <code>/play</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="terminal reveal-r">
+      <div class="term-bar">
+        <div class="tdot" style="background:#ff5f57"></div>
+        <div class="tdot" style="background:#febc2e"></div>
+        <div class="tdot" style="background:#28c840"></div>
+        <span class="term-title">terminal</span>
+      </div>
+      <div class="term-body">
+        <div><span class="tm">$</span> <span class="tc">pip install</span> <span class="tw">discord.py yt-dlp PyNaCl spotipy</span></div>
+        <div><span class="tg">✔ discord.py instalado</span></div>
+        <div><span class="tg">✔ yt-dlp instalado</span></div>
+        <div><span class="tg">✔ PyNaCl instalado</span></div>
+        <div><span class="tg">✔ spotipy instalado</span></div>
+        <div>&nbsp;</div>
+        <div><span class="tm">$</span> <span class="tc">python</span> <span class="tw">music_bot.py</span></div>
+        <div><span class="tg">✅ MixGalaxy online!</span></div>
+        <div><span class="td">   Logado como MixGalaxy#0001</span></div>
+        <div><span class="td">   Prefix: m! | Servidores: 1</span></div>
+        <div><span class="tg">   Slash commands sincronizados ✔</span></div>
+        <div>&nbsp;</div>
+        <div><span class="tm"># No Discord:</span></div>
+        <div><span class="tw">você: </span><span class="tc">/play Blinding Lights</span></div>
+        <div><span class="tg">🌌 MixGalaxy: ▶️ Tocando agora...</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta" class="wrap">
+  <div class="cta-glow-bg"></div>
+  <p class="sec-eyebrow reveal" style="text-align:center">Pronto para começar?</p>
+  <h2 class="cta-title reveal">Leve a galáxia<br><span>para o seu servidor</span></h2>
+  <p class="reveal">Gratuito, open-source e fácil de configurar.</p>
+  <div class="cta-btns reveal">
+    <a href="https://discord.com/oauth2/authorize?client_id=1431454860443910206&permissions=3213312&integration_type=0&scope=bot" target="_blank" rel="noopener" class="btn-grad">🚀 Adicionar MixGalaxy</a>
+    <a href="#commands" class="btn-ghost">📋 Ver todos os comandos</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="wrap">
+  <div class="foot-logo">MixGalaxy</div>
+  <div class="foot-links">
+    <a href="#">Suporte</a>
+    <a href="#">GitHub</a>
+    <a href="#">Termos</a>
+    <a href="#">Privacidade</a>
+  </div>
+  <p>© 2026 MixGalaxy. Feito com ❤️</p>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const ring   = document.getElementById('cursor-ring');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px'; cursor.style.top = e.clientY + 'px';
+    ring.style.left   = e.clientX + 'px'; ring.style.top   = e.clientY + 'px';
+  });
+  document.querySelectorAll('a,button').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.transform = 'translate(-50%,-50%) scale(2)'; ring.style.opacity = '0'; });
+    el.addEventListener('mouseleave', () => { cursor.style.transform = 'translate(-50%,-50%) scale(1)'; ring.style.opacity = '1'; });
+  });
+
+  // Visualizer
+  const vis = document.getElementById('vis');
+  const heights = [15,28,45,35,55,42,20,50,38,25,48,30,18,44,32,52,22,40,16,47,36,26,54,43,19,37];
+  heights.forEach((h, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'vbar';
+    bar.style.height = h + 'px';
+    bar.style.animationDelay = (i * 0.06) + 's';
+    bar.style.opacity = 0.4 + (h / 55) * 0.6;
+    vis.appendChild(bar);
+  });
+
+  // Scroll reveal
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('v'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el => obs.observe(el));
+
+  // Command filter
+  function filterCmd(cat, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.cmd-card').forEach(card => {
+      if (cat === 'all' || card.dataset.cat === cat) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+</script>
+</body>
+</html>
